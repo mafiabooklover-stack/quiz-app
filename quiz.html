@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Quizify AI | Interactive Quiz Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* animated background particles */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle at 20% 40%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                              radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .quiz-container {
+            max-width: 850px;
+            width: 100%;
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(16px);
+            border-radius: 2.5rem;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            z-index: 1;
+            animation: fadeInUp 0.6s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* header section */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            width: 45px;
+            height: 45px;
+            border-radius: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .logo-text {
+            font-size: 1.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, #c084fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .score-board {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .score-board i {
+            color: #fbbf24;
+            font-size: 1.2rem;
+        }
+
+        .score-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #facc15;
+            margin-left: 0.25rem;
+        }
+
+        /* question area */
+        .question-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 1.8rem;
+            padding: 1.8rem;
+            margin-bottom: 1.8rem;
+            transition: all 0.3s;
+        }
+
+        .question-text {
+            font-size: 1.7rem;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 1.5rem;
+            color: #f1f5f9;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.15);
+            height: 6px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #6366f1, #c084fc);
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.4s ease-out;
+        }
+
+        /* options grid */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.9rem;
+            margin: 1.5rem 0 1rem;
+        }
+
+        .option-btn {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 1rem;
+            padding: 1rem 1.2rem;
+            text-align: left;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-family: inherit;
+        }
+
+        .option-prefix {
+            background: rgba(99, 102, 241, 0.3);
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(99, 102, 241, 0.3);
+            border-color: #818cf8;
+            transform: translateX(5px);
+            cursor: pointer;
+        }
+
+        .option-btn.correct-highlight {
+            background: rgba(34, 197, 94, 0.25);
+            border-color: #22c55e;
+            box-shadow: 0 0 0 1px #22c55e;
+        }
+
+        .option-btn.wrong-highlight {
+            background: rgba(239, 68, 68, 0.25);
+            border-color: #ef4444;
+            text-decoration: line-through;
+        }
+
+        .option-btn.disabled-opt {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        /* feedback & next button */
+        .feedback-area {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .feedback-message {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 0.7rem 1.2rem;
+            border-radius: 1rem;
+            font-size: 0.9rem;
+            flex: 1;
+            border-left: 3px solid #6366f1;
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .next-btn:hover:not(:disabled) {
+            transform: scale(1.02);
+            background: linear-gradient(135deg, #818cf8, #c084fc);
+            box-shadow: 0 6px 18px rgba(99, 102, 241, 0.5);
+        }
+
+        .next-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* result screen */
+        .result-screen {
+            text-align: center;
+            padding: 1rem 0.5rem;
+            animation: fadeScale 0.5s ease;
+        }
+
+        @keyframes fadeScale {
+            from {
+                opacity: 0;
+                transform: scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .trophy-icon {
+            font-size: 5rem;
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        .final-score {
+            font-size: 3.2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #facc15, #ffb347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin: 1rem 0;
+        }
+
+        .restart-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 0.9rem 2rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .restart-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .quiz-footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #64748b;
+        }
+
+        @media (max-width: 550px) {
+            .quiz-container {
+                padding: 1.2rem;
+            }
+            .question-text {
+                font-size: 1.3rem;
+            }
+            .option-btn {
+                padding: 0.8rem 1rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        .shake {
+            animation: shakeEffect 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        @keyframes shakeEffect {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .pulse-correct {
+            animation: pulseGreen 0.5s ease;
+        }
+
+        @keyframes pulseGreen {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+            70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+    </style>
+</head>
+<body>
+<div class="quiz-container" id="quizApp">
+    <div class="quiz-header">
+        <div class="logo-area">
+            <div class="logo-icon"><i class="fas fa-brain"></i></div>
+            <div class="logo-text">Quizify AI</div>
+        </div>
+        <div class="score-board">
+            <i class="fas fa-star"></i>
+            <span>Score</span>
+            <span class="score-value" id="scoreDisplay">0</span>
+        </div>
+    </div>
+
+    <!-- dynamic content will be injected here -->
+    <div id="quizContent"></div>
+    <div class="quiz-footer">
+        <i class="fas fa-microchip"></i> AI-powered dynamic questions • challenge yourself
+    </div>
+</div>
+
+<script>
+    // ---------- DYNAMIC QUESTION BANK (AI themed, varied categories) ----------
+    const QUESTION_SET = [
+        {
+            text: "What does 'AI' stand for in modern technology?",
+            options: ["Automated Interface", "Artificial Intelligence", "Algorithmic Input", "Augmented Insight"],
+            correct: 1,
+            explanation: "AI stands for Artificial Intelligence, simulating human intelligence in machines."
+        },
+        {
+            text: "Which programming language is widely used for AI and machine learning?",
+            options: ["Java", "C++", "Python", "Swift"],
+            correct: 2,
+            explanation: "Python is the most popular language for AI/ML due to libraries like TensorFlow and PyTorch."
+        },
+        {
+            text: "What is the name of the AI model that powers ChatGPT?",
+            options: ["BERT", "GPT (Generative Pre-trained Transformer)", "LaMDA", "CLIP"],
+            correct: 1,
+            explanation: "ChatGPT is based on GPT (Generative Pre-trained Transformer) architecture by OpenAI."
+        },
+        {
+            text: "Which of the following is a type of machine learning where models learn from labeled data?",
+            options: ["Unsupervised Learning", "Reinforcement Learning", "Supervised Learning", "Transfer Learning"],
+            correct: 2,
+            explanation: "Supervised learning uses labeled datasets to train algorithms."
+        },
+        {
+            text: "What is a 'neural network' inspired by?",
+            options: ["The human brain", "Quantum physics", "Social networks", "Evolutionary biology"],
+            correct: 0,
+            explanation: "Neural networks are computing systems vaguely inspired by biological neural networks."
+        },
+        {
+            text: "Which company developed the AI assistant 'Alexa'?",
+            options: ["Google", "Apple", "Amazon", "Microsoft"],
+            correct: 2,
+            explanation: "Amazon's Alexa is a virtual assistant AI."
+        },
+        {
+            text: "What does 'NLP' stand for in AI?",
+            options: ["Neural Logic Programming", "Natural Language Processing", "Network Learning Protocol", "Non-Linear Prediction"],
+            correct: 1,
+            explanation: "NLP enables machines to understand and respond to human language."
+        },
+        {
+            text: "Which of these is an example of generative AI?",
+            options: ["Spam filter", "DALL·E image generator", "Weather prediction model", "Recommendation system"],
+            correct: 1,
+            explanation: "DALL·E generates images from text prompts, a generative AI model."
+        }
+    ];
+
+    // Shuffle questions but keep a consistent order for better experience, but we'll shuffle at start.
+    // For dynamic feel: we can randomize questions each game.
+    let activeQuestions = [];
+    let currentIndex = 0;
+    let userScore = 0;
+    let answerLocked = false;     // prevents multiple answers per question
+    let selectedOptionIdx = null;
+    let correctAnswerIndexLocal = -1;
+
+    // DOM elements
+    const quizContentDiv = document.getElementById('quizContent');
+    const scoreDisplaySpan = document.getElementById('scoreDisplay');
+
+    // Helper: shuffle array (Fisher-Yates)
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // Initialize / restart quiz: shuffle questions, reset state
+    function initQuiz() {
+        // take a copy of original question set and shuffle for dynamic experience
+        activeQuestions = shuffleArray([...QUESTION_SET]);
+        currentIndex = 0;
+        userScore = 0;
+        answerLocked = false;
+        selectedOptionIdx = null;
+        updateScoreUI();
+        renderCurrentQuestion();
+    }
+
+    // update score display with animation
+    function updateScoreUI() {
+        scoreDisplaySpan.textContent = userScore;
+        // add mini bounce effect on score
+        const scoreElem = document.getElementById('scoreDisplay');
+        if (scoreElem) {
+            scoreElem.style.transform = 'scale(1.2)';
+            setTimeout(() => { if(scoreElem) scoreElem.style.transform = 'scale(1)'; }, 200);
+        }
+    }
+
+    // render question, options, progress
+    function renderCurrentQuestion() {
+        if (!activeQuestions.length || currentIndex >= activeQuestions.length) {
+            renderResultScreen();
+            return;
+        }
+
+        const question = activeQuestions[currentIndex];
+        correctAnswerIndexLocal = question.correct;
+        const totalQuestions = activeQuestions.length;
+        const progressPercent = ((currentIndex) / totalQuestions) * 100;
+
+        // building HTML dynamically with smooth transitions
+        const html = `
+            <div class="question-card fade-slide-in">
+                <div class="progress-info">
+                    <span><i class="fas fa-question-circle"></i> Question ${currentIndex+1} of ${totalQuestions}</span>
+                    <span><i class="fas fa-chart-line"></i> ${Math.round(progressPercent)}% completed</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: ${progressPercent}%;"></div>
+                </div>
+                <div class="question-text">${escapeHtml(question.text)}</div>
+                <div class="options-grid" id="optionsGrid">
+                    ${question.options.map((opt, idx) => `
+                        <button class="option-btn" data-opt-index="${idx}">
+                            <span class="option-prefix">${String.fromCharCode(65+idx)}</span>
+                            <span>${escapeHtml(opt)}</span>
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="feedback-area">
+                    <div class="feedback-message" id="feedbackMsg">
+                        <i class="fas fa-lightbulb"></i> Select an answer to continue...
+                    </div>
+                    <button class="next-btn" id="nextButton" disabled>
+                        <span>Next</span> <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        quizContentDiv.innerHTML = html;
+        
+        // attach option event listeners
+        const optionBtns = document.querySelectorAll('.option-btn');
+        optionBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                if (answerLocked) return;
+                const optIndex = parseInt(btn.dataset.optIndex);
+                handleAnswer(optIndex);
+            });
+        });
+
+        const nextBtn = document.getElementById('nextButton');
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                if (!answerLocked) return;
+                goToNextQuestion();
+            });
+        }
+        
+        answerLocked = false;
+        selectedOptionIdx = null;
+        // add little animation
+        const cardDiv = document.querySelector('.question-card');
+        if(cardDiv) cardDiv.style.animation = 'none';
+        setTimeout(() => { if(cardDiv) cardDiv.style.animation = 'fadeInUp 0.4s ease'; }, 10);
+    }
+
+    // simple escape to avoid XSS
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // handle answer selection: check correctness, update score, show feedback, highlight options, disable further clicks
+    function handleAnswer(selectedIdx) {
+        if (answerLocked) return;
+        
+        const question = activeQuestions[currentIndex];
+        const isCorrect = (selectedIdx === question.correct);
+        
+        // update score if correct
+        if (isCorrect) {
+            userScore += 10;
+            updateScoreUI();
+        }
+        
+        answerLocked = true;
+        selectedOptionIdx = selectedIdx;
+        
+        // highlight correct and wrong answers visually
+        const allOptions = document.querySelectorAll('.option-btn');
+        allOptions.forEach((btn, idx) => {
+            btn.disabled = true;
+            btn.classList.add('disabled-opt');
+            if (idx === question.correct) {
+                btn.classList.add('correct-highlight');
+                // add pulse effect on correct option
+                btn.style.animation = 'pulseCorrect 0.5s';
+            } else if (idx === selectedIdx && !isCorrect) {
+                btn.classList.add('wrong-highlight');
+                // shake effect on wrong selected
+                btn.classList.add('shake');
+                setTimeout(() => btn.classList.remove('shake'), 400);
+            }
+        });
+        
+        // add a special animation for correct answer globally
+        if (isCorrect) {
+            const feedbackDiv = document.getElementById('feedbackMsg');
+            if (feedbackDiv) {
+                feedbackDiv.innerHTML = `<i class="fas fa-check-circle" style="color:#22c55e"></i> ✅ Correct! ${question.explanation || 'Well done!'}`;
+                feedbackDiv.style.borderLeftColor = '#22c55e';
+            }
+            // add subtle confetti-like class to body
+            document.querySelector('.quiz-container')?.classList.add('pulse-correct');
+            setTimeout(() => document.querySelector('.quiz-container')?.classList.remove('pulse-correct'), 500);
+        } else {
+            const correctAnswerText = question.options[question.correct];
+            const feedbackDiv = document.getElementById('feedbackMsg');
+            if (feedbackDiv) {
+                feedbackDiv.innerHTML = `<i class="fas fa-times-circle" style="color:#ef4444"></i> ❌ Oops! The correct answer is: "${escapeHtml(correctAnswerText)}". ${question.explanation || 'Keep learning!'}`;
+                feedbackDiv.style.borderLeftColor = '#ef4444';
+            }
+        }
+        
+        // enable next button
+        const nextBtn = document.getElementById('nextButton');
+        if (nextBtn) nextBtn.disabled = false;
+    }
+    
+    // move to next question or finish
+    function goToNextQuestion() {
+        if (!answerLocked) return;
+        currentIndex++;
+        if (currentIndex < activeQuestions.length) {
+            renderCurrentQuestion();
+        } else {
+            renderResultScreen();
+        }
+    }
+    
+    // result screen with final score, performance message, restart
+    function renderResultScreen() {
+        const totalPossible = activeQuestions.length * 10;
+        const percentage = (userScore / totalPossible) * 100;
+        let performanceMsg = "";
+        let iconClass = "fa-solid fa-trophy";
+        if (percentage >= 80) performanceMsg = "🌟 AI Master! Outstanding!";
+        else if (percentage >= 60) performanceMsg = "🧠 Great knowledge! Keep exploring AI.";
+        else if (percentage >= 40) performanceMsg = "📚 Good effort! Review and try again.";
+        else performanceMsg = "⚡ Keep learning! Quiz again to improve.";
+        
+        const resultHtml = `
+            <div class="result-screen">
+                <div class="trophy-icon"><i class="fas ${percentage >= 70 ? 'fa-trophy' : 'fa-brain'}"></i></div>
+                <h2 style="font-size: 1.8rem; margin-bottom: 0.5rem;">Quiz Completed!</h2>
+                <div class="final-score">${userScore} / ${totalPossible}</div>
+                <p style="font-size: 1.1rem; margin: 0.8rem 0;">${performanceMsg}</p>
+                <div style="background: rgba(255,255,255,0.1); border-radius: 1rem; padding: 1rem; margin: 1rem 0;">
+                    <i class="fas fa-chart-simple"></i> Accuracy: ${Math.round(percentage)}% • Questions: ${activeQuestions.length}
+                </div>
+                <button class="restart-btn" id="restartQuizBtn"><i class="fas fa-rotate-right"></i> Play Again</button>
+            </div>
+        `;
+        quizContentDiv.innerHTML = resultHtml;
+        const restartBtn = document.getElementById('restartQuizBtn');
+        if (restartBtn) {
+            restartBtn.addEventListener('click', () => {
+                // reset everything and start fresh
+                initQuiz();
+            });
+        }
+        // add little animation
+        const resultDiv = document.querySelector('.result-screen');
+        if(resultDiv) resultDiv.style.animation = 'fadeScale 0.5s ease';
+    }
+    
+    // dynamic helper for custom style injection (pulse-correct keyframes already in style)
+    // add missing keyframe for pulseCorrect because we referenced but let's define in style
+    const styleSheet = document.createElement("style");
+    styleSheet.textContent = `
+        @keyframes pulseCorrect {
+            0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
+            70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
+            100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+        }
+        .fade-slide-in {
+            animation: fadeInUp 0.35s ease-out;
+        }
+    `;
+    document.head.appendChild(styleSheet);
+    
+    // start the quiz
+    initQuiz();
+    
+    // optional: add floating particles effect? we can keep minimal but add AI shimmer
+    const container = document.querySelector('.quiz-container');
+    if(container) {
+        container.addEventListener('mouseenter', () => {
+            container.style.transform = 'translateY(-2px)';
+            container.style.transition = 'transform 0.2s';
+        });
+        container.addEventListener('mouseleave', () => {
+            container.style.transform = 'translateY(0)';
+        });
+    }
+</script>
+</body>
+</html>
